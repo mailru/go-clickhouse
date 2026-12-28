@@ -2,42 +2,44 @@ package clickhouse
 
 import (
 	"database/sql/driver"
+	"strings"
 )
 
 func placeholders(query string) []int {
-	n := 0
-	quote := false
-	first := -1
+	var index []int
+	var quote byte
 	for i := 0; i < len(query); i++ {
-		switch query[i] {
-		case '\\':
+		if query[i] == '\\' {
 			i++
-		case '\'':
-			quote = !quote
-		case '?':
-			if !quote {
-				n++
-				if first == -1 {
-					first = i
-				}
-			}
+			continue
 		}
-	}
-	if n == 0 {
-		return nil
-	}
-	quote = false
-	index := make([]int, n)
-	n = 0
-	for i, ch := range query[first:] {
-		switch ch {
-		case '\'':
-			quote = !quote
-		case '?':
-			if !quote {
-				index[n] = first + i
-				n++
+		if quote != 0 {
+			if query[i] == quote {
+				quote = 0
 			}
+			continue
+		}
+		switch query[i] {
+		case '\'', '"', '`':
+			quote = query[i]
+		case '-':
+			if strings.HasPrefix(query[i:], "--") {
+				end := strings.IndexByte(query[i:], '\n')
+				if end < 0 {
+					return index
+				}
+				i += end
+			}
+		case '/':
+			if strings.HasPrefix(query[i:], "/*") {
+				end := strings.Index(query[i+2:], "*/")
+				if end < 0 {
+					return index
+				}
+				i += end + 3
+			}
+		case '?':
+			index = append(index, i)
 		}
 	}
 	return index
