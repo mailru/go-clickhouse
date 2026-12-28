@@ -19,6 +19,12 @@ func TestInterpolate(t *testing.T) {
 		{"SELECT a='?' AND b=?", []driver.Value{"1"}, "SELECT a='?' AND b='1'"},
 		{"SELECT a=? AND b='?'", []driver.Value{"1"}, "SELECT a='1' AND b='?'"},
 		{"SELECT '\\'', ?", []driver.Value{"1"}, "SELECT '\\'', '1'"},
+		{"-- Is it the correct query?\nSELECT 1", nil, "-- Is it the correct query?\nSELECT 1"},
+		{"SELECT ? -- ?\n, ?", []driver.Value{1, 2}, "SELECT 1 -- ?\n, 2"},
+		{"SELECT ? /* where's ? */ + ?", []driver.Value{1, 2}, "SELECT 1 /* where's ? */ + 2"},
+		{"SELECT '-- ?', '/* ? */', ?", []driver.Value{1}, "SELECT '-- ?', '/* ? */', 1"},
+		{"SELECT ? -- ?", []driver.Value{1}, "SELECT 1 -- ?"},
+		{"SELECT \"--\", `/*`, ?", []driver.Value{1}, "SELECT \"--\", `/*`, 1"},
 	}
 
 	for _, tc := range testCases {
